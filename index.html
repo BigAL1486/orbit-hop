@@ -1,0 +1,1244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Orbit Hop — One-Tap Cosmic Slingshot Arcade</title>
+  <meta name="description" content="Slingshot your retro capsule from planet to planet in one tap. Dodge crumble asteroids, chain Comet Fever streaks, and play today's shared Daily Orbit." />
+  <link rel="canonical" href="https://orbit-hop.vercel.app/" />
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://orbit-hop.vercel.app/" />
+  <meta property="og:title" content="Orbit Hop — One-Tap Cosmic Slingshot Arcade" />
+  <meta property="og:description" content="Launch off spinning planets, snag double-planet skips, and climb through vintage storybook star systems in one tap." />
+  <meta property="og:image" content="https://raw.githubusercontent.com/BigAL1486/orbit-hop/main/og-image.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Orbit Hop — One-Tap Cosmic Slingshot Arcade" />
+  <meta name="twitter:description" content="One-tap gravity slingshot arcade game with Daily Orbit challenges. Play free in your browser." />
+  <meta name="twitter:image" content="https://raw.githubusercontent.com/BigAL1486/orbit-hop/main/og-image.png" />
+  <style>
+    :root {
+      --bg: #0f1521;
+      --surface: #172033;
+      --ink: #faf4e4;
+      --muted: #9aa7bd;
+      --line: #2a3752;
+      --gold: #f5c451;
+      --coral: #e86b52;
+      --mint: #5ec2a6;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    body[data-theme="mars"] {
+      --bg: #221318; --surface: #301a21; --ink: #fcf2e3; --muted: #c79ea7;
+      --line: #4d2c36; --gold: #f6bd60; --coral: #f26444; --mint: #84c7b3;
+    }
+    body[data-theme="observatory"] {
+      --bg: #0e1d1c; --surface: #162b29; --ink: #f4f7ec; --muted: #93b3ac;
+      --line: #274743; --gold: #f0c25c; --coral: #e87a5d; --mint: #6cd4b8;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; background: var(--bg); color: var(--ink);
+      font-family: var(--sans); min-height: 100%; touch-action: manipulation;
+    }
+
+    .shell { max-width: 920px; margin: 0 auto; padding: 12px 14px 24px; }
+
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; flex-wrap: wrap; margin-bottom: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-mark {
+      width: 28px; height: 28px; border-radius: 50%;
+      background: var(--coral); border: 2px solid var(--ink);
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 14px;
+    }
+    .brand h1 { margin: 0; font-size: 1.2rem; font-weight: 800; letter-spacing: 0.04em; line-height: 1; }
+    .brand-sub { font-size: 0.72rem; color: var(--muted); font-family: var(--mono); margin-top: 2px; }
+
+    .controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .btn {
+      font-family: var(--sans); font-size: 0.78rem; font-weight: 700;
+      padding: 6px 11px; border-radius: 999px;
+      border: 1.5px solid var(--line); background: var(--surface); color: var(--ink);
+      cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 5px;
+      transition: transform 80ms ease, border-color 120ms ease;
+    }
+    .btn:hover { border-color: var(--ink); transform: translateY(-1px); }
+    .btn:active { transform: translateY(1px); }
+    .btn.active { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+    .btn.gold { background: var(--gold); color: #16181f; border-color: var(--gold); }
+    .btn.coral { background: var(--coral); color: #fff; border-color: var(--coral); }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 200px minmax(300px, 420px) 200px;
+      gap: 14px; align-items: start; justify-content: center;
+    }
+    @media (max-width: 840px) {
+      .layout { grid-template-columns: 1fr; max-width: 420px; margin: 0 auto; }
+      .left-col { order: 2; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+      .center-col { order: 1; }
+      .right-col { order: 3; }
+    }
+
+    .card {
+      background: var(--surface); border: 1.5px solid var(--line);
+      border-radius: 14px; padding: 12px; margin-bottom: 12px;
+    }
+    .label {
+      font-family: var(--mono); font-size: 0.68rem; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted);
+      display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;
+    }
+    .big-num {
+      font-family: var(--mono); font-variant-numeric: tabular-nums;
+      font-size: 1.65rem; font-weight: 800; line-height: 1.1; color: var(--ink);
+    }
+    .sub-stat { font-family: var(--mono); font-size: 0.74rem; color: var(--muted); margin-top: 4px; }
+
+    .stage-frame {
+      position: relative;
+      border-radius: 18px;
+      border: 2px solid var(--line);
+      overflow: hidden;
+      background: var(--bg);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+    #gameCanvas {
+      width: 100%; height: auto; display: block;
+      cursor: pointer; touch-action: none; user-select: none;
+    }
+
+    .tap-hint {
+      position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
+      background: rgba(15, 21, 33, 0.85); color: var(--gold);
+      border: 1px solid var(--gold); border-radius: 999px;
+      padding: 6px 14px; font-family: var(--mono); font-size: 0.76rem; font-weight: 700;
+      pointer-events: none; transition: opacity 260ms ease; white-space: nowrap;
+    }
+    .tap-hint.hidden { opacity: 0; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
+    .chip {
+      font-size: 0.72rem; font-weight: 700; padding: 6px 5px;
+      border-radius: 8px; border: 1.5px solid var(--line);
+      background: var(--bg); color: var(--ink); cursor: pointer; text-align: center;
+    }
+    .chip.active { background: var(--gold); color: #16181f; border-color: var(--gold); }
+    .chip.locked { opacity: 0.6; border-style: dashed; }
+
+    .note { font-size: 0.74rem; color: var(--muted); line-height: 1.45; margin: 8px 0; }
+
+    /* Game Over overlay */
+    .overlay {
+      position: absolute; inset: 0;
+      background: rgba(10, 14, 22, 0.8);
+      display: none; align-items: center; justify-content: center; padding: 18px;
+      backdrop-filter: blur(4px); z-index: 10;
+    }
+    .overlay.visible { display: flex; }
+    .modal {
+      width: 100%; max-width: 315px;
+      background: var(--surface); border: 2px solid var(--gold);
+      border-radius: 16px; padding: 18px; text-align: center;
+    }
+    .modal h2 { margin: 0 0 4px; font-size: 1.3rem; font-weight: 850; color: var(--ink); }
+    .modal-sub { font-size: 0.8rem; color: var(--muted); margin-bottom: 12px; }
+    .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+    .sbox { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 8px; }
+    .sbox small { display: block; font-family: var(--mono); font-size: 0.65rem; color: var(--muted); text-transform: uppercase; }
+    .sbox strong { font-family: var(--mono); font-size: 1.05rem; color: var(--ink); }
+    .m-actions { display: flex; flex-direction: column; gap: 8px; }
+    .m-actions .btn { width: 100%; justify-content: center; padding: 9px 12px; font-size: 0.85rem; }
+
+    .toast {
+      position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%) translateY(16px);
+      background: var(--gold); color: #16181f;
+      font-family: var(--mono); font-size: 0.78rem; font-weight: 800;
+      padding: 8px 14px; border-radius: 999px; opacity: 0; pointer-events: none;
+      transition: opacity 180ms ease, transform 180ms ease; z-index: 30;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    footer {
+      margin-top: 12px; text-align: center; font-family: var(--mono);
+      font-size: 0.74rem; color: var(--muted);
+    }
+    footer a { color: var(--gold); }
+  </style>
+</head>
+<body data-theme="midnight">
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">🪐</span>
+        <div>
+          <h1>ORBIT HOP</h1>
+          <div class="brand-sub" id="modeSub">ENDLESS SPACE • ONE-TAP SLINGSHOT</div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button type="button" class="btn active" id="endlessBtn">Endless</button>
+        <button type="button" class="btn" id="dailyBtn">Daily Orbit</button>
+        <button type="button" class="btn" id="zenBtn" title="Edge bounce safety net (Pilot Pack)">Zen Rescue</button>
+        <button type="button" class="btn" id="soundBtn">Sound: On</button>
+        <button type="button" class="btn" id="restartBtn">Restart</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <!-- Left HUD -->
+      <aside class="left-col">
+        <div class="card">
+          <div class="label"><span>Score</span><span id="streakPill" style="color:var(--gold)"></span></div>
+          <div class="big-num" id="scoreVal">0</div>
+          <div class="sub-stat">Best: <strong id="bestVal">0</strong></div>
+        </div>
+
+        <div class="card">
+          <div class="label"><span>Flight Telemetry</span></div>
+          <div class="sub-stat" style="margin-top:0">Hops: <strong id="hopsVal" style="color:var(--ink)">0</strong></div>
+          <div class="sub-stat">Starbits: <strong id="starsVal" style="color:var(--gold)">0</strong></div>
+          <div class="sub-stat">Shield: <strong id="shieldVal" style="color:var(--mint)">Charge 4x</strong></div>
+        </div>
+
+        <div class="card" style="grid-column: 1 / -1;">
+          <div class="label"><span>Flight Guide</span></div>
+          <div class="note" style="margin:2px 0 0;">
+            Tap / Click / Space to launch along the dotted sightline.<br /><br />
+            • <strong>Perfect Aim:</strong> +Streak &amp; Comet Fever<br />
+            • <strong>Skip a Planet:</strong> Mega Skip +300<br />
+            • <strong>Cracked Rocks:</strong> Launch before ring runs out!
+          </div>
+        </div>
+      </aside>
+
+      <!-- Center Game Canvas -->
+      <section class="center-col">
+        <div class="stage-frame">
+          <canvas id="gameCanvas" width="420" height="640" aria-label="Orbit Hop game canvas"></canvas>
+          <div class="tap-hint" id="tapHint">TAP / CLICK / SPACE TO LAUNCH</div>
+
+          <div class="overlay" id="overOverlay">
+            <div class="modal">
+              <h2 id="overTitle">Lost in Deep Space</h2>
+              <div class="modal-sub" id="overSub">One more slingshot?</div>
+              <div class="stats-grid">
+                <div class="sbox"><small>Score</small><strong id="oScore">0</strong></div>
+                <div class="sbox"><small>Planets</small><strong id="oHops">0</strong></div>
+                <div class="sbox"><small>Best Streak</small><strong id="oStreak">0x</strong></div>
+                <div class="sbox"><small>Record</small><strong id="oBest">0</strong></div>
+              </div>
+              <div class="m-actions">
+                <button type="button" class="btn coral" id="againBtn">Launch Again (Space)</button>
+                <button type="button" class="btn" id="shareBtn">Copy Emoji Flight Log</button>
+                <a class="btn gold" id="overPilotLink" href="https://buy.stripe.com/00w9AM3nS3Ds2PJ5zt4ow04" target="_blank" rel="noopener">Unlock 4 Ships + Zen Mode ($1+)</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Hangar & Themes -->
+      <aside class="right-col">
+        <div class="card">
+          <div class="label"><span>Craft Hangar</span><span id="pilotBadge" style="color:var(--gold)">FREE</span></div>
+          <div class="grid-2" id="shipGrid">
+            <button type="button" class="chip active" data-ship="capsule">Capsule</button>
+            <button type="button" class="chip locked" data-ship="paper">Paper Jet</button>
+            <button type="button" class="chip locked" data-ship="saucer">Saucer</button>
+            <button type="button" class="chip locked" data-ship="cat">Astro-Cat</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="label"><span>Poster Palette</span></div>
+          <div class="grid-2" id="themeGrid">
+            <button type="button" class="chip active" data-t="midnight">Midnight</button>
+            <button type="button" class="chip locked" data-t="mars">Mars</button>
+            <button type="button" class="chip locked" data-t="observatory" style="grid-column:1 / -1;">Mint Observatory</button>
+          </div>
+          <p class="note" id="pilotCopy">
+            100% free to play. Support the indie studio ($1+ pay what you want) to unlock all 4 ships, poster palettes, and Zen Rescue bounces.
+          </p>
+          <a id="pilotCta" class="btn gold" style="width:100%;justify-content:center;" href="https://buy.stripe.com/00w9AM3nS3Ds2PJ5zt4ow04" target="_blank" rel="noopener">Pilot Pack ($1+)</a>
+        </div>
+      </aside>
+    </main>
+
+    <footer>
+      LoopedIn Labs, LLC • Also play our physics merge hit: <a href="https://loopedinlabs.itch.io/bloop-drop" target="_blank" rel="noopener">Bloop Drop on itch.io</a>
+    </footer>
+  </div>
+
+  <div class="toast" id="toast">Copied!</div>
+
+  <script>
+    (() => {
+      const STRIPE_URL = "https://buy.stripe.com/00w9AM3nS3Ds2PJ5zt4ow04";
+      const W = 420, H = 640;
+
+      const canvas = document.getElementById("gameCanvas");
+      const ctx = canvas.getContext("2d");
+
+      function setupHiDPI() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = W * dpr;
+        canvas.height = H * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      setupHiDPI();
+
+      // Seeded PRNG for Daily Orbit
+      function mulberry32(seed) {
+        let a = seed >>> 0;
+        return () => {
+          a |= 0; a = (a + 0x6D2B79F5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+      function todayKey() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      }
+      function hashStr(s) {
+        let h = 2166136261;
+        for (let i = 0; i < s.length; i++) {
+          h ^= s.charCodeAt(i);
+          h = Math.imul(h, 16777619);
+        }
+        return h >>> 0;
+      }
+
+      // Procedural Web Audio
+      let ac = null;
+      let soundOn = true;
+      const SCALE = [392.0, 440.0, 523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66];
+
+      function audio() {
+        if (!soundOn) return null;
+        if (!ac) {
+          const C = window.AudioContext || window.webkitAudioContext;
+          if (C) ac = new C();
+        }
+        if (ac && ac.state === "suspended") ac.resume();
+        return ac;
+      }
+
+      function sfxLaunch() {
+        const a = audio(); if (!a) return;
+        const t = a.currentTime;
+        const o = a.createOscillator(), g = a.createGain();
+        o.type = "triangle";
+        o.frequency.setValueAtTime(220, t);
+        o.frequency.exponentialRampToValueAtTime(540, t + 0.11);
+        g.gain.setValueAtTime(0.11, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+        o.connect(g); g.connect(a.destination);
+        o.start(t); o.stop(t + 0.13);
+      }
+
+      function sfxCatch(streak, perfect) {
+        const a = audio(); if (!a) return;
+        const t = a.currentTime;
+        const f = SCALE[Math.min(SCALE.length - 1, streak)];
+        const notes = perfect ? [f, f * 1.25, f * 1.5] : [f];
+        notes.forEach((freq, idx) => {
+          const o = a.createOscillator(), g = a.createGain();
+          o.type = idx === 0 ? "sine" : "triangle";
+          o.frequency.setValueAtTime(freq, t + idx * 0.045);
+          g.gain.setValueAtTime(0.001, t + idx * 0.045);
+          g.gain.linearRampToValueAtTime(perfect ? 0.13 : 0.15, t + idx * 0.045 + 0.015);
+          g.gain.exponentialRampToValueAtTime(0.001, t + idx * 0.045 + 0.28);
+          o.connect(g); g.connect(a.destination);
+          o.start(t + idx * 0.045); o.stop(t + idx * 0.045 + 0.3);
+        });
+      }
+
+      function sfxStar() {
+        const a = audio(); if (!a) return;
+        const t = a.currentTime;
+        const o = a.createOscillator(), g = a.createGain();
+        o.type = "sine";
+        o.frequency.setValueAtTime(1174.66, t);
+        o.frequency.exponentialRampToValueAtTime(1567.98, t + 0.08);
+        g.gain.setValueAtTime(0.09, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+        o.connect(g); g.connect(a.destination);
+        o.start(t); o.stop(t + 0.13);
+      }
+
+      function sfxLose() {
+        const a = audio(); if (!a) return;
+        const t = a.currentTime;
+        const o = a.createOscillator(), g = a.createGain();
+        o.type = "sawtooth";
+        o.frequency.setValueAtTime(240, t);
+        o.frequency.exponentialRampToValueAtTime(75, t + 0.32);
+        g.gain.setValueAtTime(0.08, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.34);
+        o.connect(g); g.connect(a.destination);
+        o.start(t); o.stop(t + 0.35);
+      }
+
+      // Vintage Storybook Planet Palettes
+      const PLANET_STYLES = [
+        { fill: "#e06d53", rim: "#f7a08b", crater: "#c45239", ring: "#f5c451" }, // terracotta
+        { fill: "#5ec2a6", rim: "#9ce3cf", crater: "#429e84", ring: "#faf4e4" }, // mint teal
+        { fill: "#f2b84b", rim: "#ffe099", crater: "#d1962a", ring: "#e06d53" }, // ochre gold
+        { fill: "#6996d3", rim: "#a5c3eb", crater: "#4d74ad", ring: "#f5c451" }, // cobalt
+        { fill: "#d9849b", rim: "#f2b8c8", crater: "#b56078", ring: "#faf4e4" }, // dusty rose
+        { fill: "#8db86c", rim: "#bee0a2", crater: "#6b944d", ring: "#f5c451" }, // sage
+      ];
+
+      // Background parallax stars
+      const bgStars = Array.from({ length: 85 }, () => ({
+        x: Math.random() * W,
+        y: Math.random() * H * 2,
+        r: 0.7 + Math.random() * 1.7,
+        speed: 0.15 + Math.random() * 0.45,
+        phase: Math.random() * Math.PI * 2,
+      }));
+
+      // Game State
+      let isPilot = false;
+      let mode = "endless"; // endless | daily | zen
+      let shipType = "capsule";
+      let rng = Math.random;
+
+      let planets = [];
+      let starbits = [];
+      let particles = [];
+      let rings = [];
+      let floats = [];
+      let trail = [];
+      let flightIcons = [];
+
+      let ship = null;
+      let camY = 0;
+      let targetCamY = 0;
+      let score = 0;
+      let bestScore = 0;
+      let hops = 0;
+      let starsCollected = 0;
+      let streak = 0;
+      let bestStreak = 0;
+      let shieldReady = false;
+      let gameOver = false;
+      let elapsed = 0;
+      let shakeT = 0;
+      let shakeMag = 0;
+      let hasLaunchedOnce = false;
+
+      function showToast(msg) {
+        const el = document.getElementById("toast");
+        el.textContent = msg;
+        el.classList.add("show");
+        setTimeout(() => el.classList.remove("show"), 2000);
+      }
+
+      function initPilot() {
+        const p = new URLSearchParams(window.location.search);
+        if (p.get("pilot") === "1") {
+          localStorage.setItem("orbithop_pilot", "1");
+          showToast("Pilot Pack Unlocked! All ships, palettes & Zen Rescue ready.");
+        }
+        isPilot = localStorage.getItem("orbithop_pilot") === "1";
+        document.getElementById("pilotBadge").textContent = isPilot ? "PILOT ACTIVE" : "FREE";
+        if (isPilot) {
+          document.getElementById("pilotCopy").textContent =
+            "Thank you for supporting Orbit Hop! All 4 ships, poster palettes, and Zen Rescue bounces are unlocked.";
+          document.getElementById("pilotCta").style.display = "none";
+          document.getElementById("overPilotLink").style.display = "none";
+          document.querySelectorAll(".chip").forEach((c) => c.classList.remove("locked"));
+        }
+        const savedTheme = localStorage.getItem("orbithop_theme");
+        if (savedTheme && (savedTheme === "midnight" || isPilot)) applyTheme(savedTheme);
+        const savedShip = localStorage.getItem("orbithop_ship");
+        if (savedShip && (savedShip === "capsule" || isPilot)) selectShip(savedShip);
+      }
+
+      function applyTheme(t) {
+        document.body.setAttribute("data-theme", t);
+        localStorage.setItem("orbithop_theme", t);
+        document.querySelectorAll("#themeGrid .chip").forEach((c) => {
+          c.classList.toggle("active", c.getAttribute("data-t") === t);
+        });
+      }
+
+      function selectShip(s) {
+        shipType = s;
+        localStorage.setItem("orbithop_ship", s);
+        document.querySelectorAll("#shipGrid .chip").forEach((c) => {
+          c.classList.toggle("active", c.getAttribute("data-ship") === s);
+        });
+      }
+
+      function bestKey() {
+        return mode === "daily" ? `orbithop_best_daily_${todayKey()}` : `orbithop_best_${mode}`;
+      }
+      function loadBest() {
+        bestScore = Number(localStorage.getItem(bestKey()) || "0");
+        document.getElementById("bestVal").textContent = bestScore.toLocaleString();
+      }
+      function saveBest() {
+        if (score > bestScore) {
+          bestScore = score;
+          localStorage.setItem(bestKey(), String(bestScore));
+          document.getElementById("bestVal").textContent = bestScore.toLocaleString();
+        }
+      }
+
+      function updateHUD() {
+        document.getElementById("scoreVal").textContent = score.toLocaleString();
+        document.getElementById("hopsVal").textContent = String(hops);
+        document.getElementById("starsVal").textContent = String(starsCollected);
+        document.getElementById("streakPill").textContent = streak >= 2 ? `${streak}x FEVER` : "";
+        document.getElementById("shieldVal").textContent =
+          mode === "zen" ? "Zen Infinite" : shieldReady ? "ACTIVE!" : `${Math.min(streak, 4)}/4 streak`;
+      }
+
+      function makePlanet(idx, prev) {
+        const style = PLANET_STYLES[Math.floor(rng() * PLANET_STYLES.length)];
+        let kind = "normal";
+        if (idx >= 5 && rng() < 0.22) kind = "crumble";
+        else if (idx >= 3 && rng() < 0.22) kind = "turbo";
+
+        const baseR = kind === "turbo" ? 20 + rng() * 5 : kind === "crumble" ? 24 + rng() * 6 : 26 + rng() * 11;
+        const orbitR = baseR + (kind === "turbo" ? 22 : 27);
+        const speedBase = (kind === "turbo" ? 2.65 : 1.75) + Math.min(0.85, idx * 0.025);
+        const dir = rng() < 0.5 ? 1 : -1;
+
+        let x = W / 2;
+        let y = H - 150;
+        if (prev) {
+          const gap = 155 + rng() * 52;
+          y = prev.y - gap;
+          // Alternate left/right cleanly with playable horizontal spread
+          const minX = orbitR + 28;
+          const maxX = W - orbitR - 28;
+          let candidate = minX + rng() * (maxX - minX);
+          if (Math.abs(candidate - prev.x) < 60) {
+            candidate = prev.x < W / 2 ? Math.min(maxX, prev.x + 115) : Math.max(minX, prev.x - 115);
+          }
+          x = Math.max(minX, Math.min(maxX, candidate));
+        }
+
+        const craters = Array.from({ length: 3 }, () => ({
+          ox: (rng() - 0.5) * baseR * 0.9,
+          oy: (rng() - 0.5) * baseR * 0.9,
+          cr: 2.5 + rng() * (baseR * 0.16),
+        }));
+
+        const p = {
+          idx,
+          x, y,
+          r: baseR,
+          orbitR,
+          kind,
+          style,
+          hasRing: kind === "normal" && rng() < 0.35,
+          ringTilt: (rng() - 0.5) * 0.65,
+          omega: speedBase * dir,
+          craters,
+          visited: idx === 0,
+          crumbleTimer: kind === "crumble" ? 2.7 : 0,
+          crumbleMax: 2.7,
+          crumbled: false,
+        };
+
+        // Place 3 collectible starbits along the natural path between prev and p
+        if (prev) {
+          for (let k = 1; k <= 3; k++) {
+            const frac = k / 4;
+            starbits.push({
+              x: prev.x + (p.x - prev.x) * frac + (rng() - 0.5) * 28,
+              y: prev.y + (p.y - prev.y) * frac,
+              collected: false,
+              phase: rng() * Math.PI * 2,
+            });
+          }
+        }
+        return p;
+      }
+
+      function ensurePlanetsAhead() {
+        while (planets.length === 0 || planets[planets.length - 1].y > camY - H) {
+          const prev = planets[planets.length - 1] || null;
+          planets.push(makePlanet(planets.length, prev));
+        }
+      }
+
+      function addBurst(x, y, color, count = 12, speed = 180) {
+        for (let i = 0; i < count; i++) {
+          const a = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+          const sp = speed * (0.4 + Math.random() * 0.75);
+          particles.push({
+            x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+            r: 2.2 + Math.random() * 2.8, color,
+            life: 0.45 + Math.random() * 0.25, maxLife: 0.7,
+          });
+        }
+      }
+
+      function addFloat(x, y, text, color = "#f5c451", size = 18) {
+        floats.push({ x, y, text, color, size, life: 0.95, maxLife: 0.95 });
+      }
+
+      function startGame(newMode) {
+        if (newMode === "zen" && !isPilot) {
+          showToast("Zen Rescue Bounce is in the $1+ Pilot Pack!");
+          window.open(STRIPE_URL, "_blank", "noopener");
+          return;
+        }
+        mode = newMode;
+        document.getElementById("endlessBtn").classList.toggle("active", mode === "endless");
+        document.getElementById("dailyBtn").classList.toggle("active", mode === "daily");
+        document.getElementById("zenBtn").classList.toggle("active", mode === "zen");
+
+        const sub = document.getElementById("modeSub");
+        if (mode === "daily") sub.textContent = `DAILY ORBIT #${todayKey()} • SHARED STAR MAP`;
+        else if (mode === "zen") sub.textContent = "ZEN RESCUE MODE • EDGE BOUNCE SAFETY";
+        else sub.textContent = "ENDLESS SPACE • ONE-TAP SLINGSHOT";
+
+        rng = mode === "daily" ? mulberry32(hashStr(`orbithop-${todayKey()}`)) : Math.random;
+        planets = [];
+        starbits = [];
+        particles = [];
+        rings = [];
+        floats = [];
+        trail = [];
+        flightIcons = ["🪐"];
+
+        score = 0;
+        hops = 0;
+        starsCollected = 0;
+        streak = 0;
+        bestStreak = 0;
+        shieldReady = mode === "zen";
+        gameOver = false;
+        hasLaunchedOnce = false;
+        camY = 0;
+        targetCamY = 0;
+        shakeT = 0;
+
+        ensurePlanetsAhead();
+        const startP = planets[0];
+        ship = {
+          state: "orbit", // orbit | fly
+          planet: startP,
+          angle: -Math.PI / 2,
+          dir: 1,
+          x: startP.x,
+          y: startP.y - startP.orbitR,
+          vx: 0,
+          vy: 0,
+          rot: 0,
+          launchPlanetIdx: 0,
+        };
+
+        document.getElementById("overOverlay").classList.remove("visible");
+        document.getElementById("tapHint").classList.remove("hidden");
+        loadBest();
+        updateHUD();
+      }
+
+      function launchShip() {
+        if (gameOver) {
+          startGame(mode);
+          return;
+        }
+        if (!ship || ship.state !== "orbit") return;
+
+        hasLaunchedOnce = true;
+        document.getElementById("tapHint").classList.add("hidden");
+
+        const p = ship.planet;
+        const speed = 475 + Math.min(130, hops * 3.5);
+        // Tangent unit vector for current orbit direction
+        const tx = -Math.sin(ship.angle) * ship.dir;
+        const ty = Math.cos(ship.angle) * ship.dir;
+
+        ship.state = "fly";
+        ship.vx = tx * speed;
+        ship.vy = ty * speed;
+        ship.rot = Math.atan2(ty, tx);
+        ship.launchPlanetIdx = p.idx;
+        ship.planet = null;
+
+        sfxLaunch();
+        addBurst(ship.x, ship.y, "#faf4e4", 8, 120);
+      }
+
+      function triggerOver(reason) {
+        if (gameOver) return;
+        gameOver = true;
+        sfxLose();
+        saveBest();
+        document.getElementById("overTitle").textContent =
+          mode === "daily" ? `Daily #${todayKey()} Logged!` : reason || "Drifted Into Deep Space";
+        document.getElementById("overSub").textContent =
+          hops >= 15 ? "Ace pilot! Share your flight log." : "Wait for the dotted sightline to kiss the next planet!";
+        document.getElementById("oScore").textContent = score.toLocaleString();
+        document.getElementById("oHops").textContent = String(hops);
+        document.getElementById("oStreak").textContent = `${bestStreak}x`;
+        document.getElementById("oBest").textContent = bestScore.toLocaleString();
+        document.getElementById("overOverlay").classList.add("visible");
+      }
+
+      function step(dt) {
+        elapsed += dt;
+        if (shakeT > 0) shakeT -= dt;
+
+        // Update particles, rings, floats
+        for (const pt of particles) { pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.life -= dt; }
+        particles = particles.filter((p) => p.life > 0);
+        for (const rg of rings) rg.life -= dt;
+        rings = rings.filter((r) => r.life > 0);
+        for (const fl of floats) fl.life -= dt;
+        floats = floats.filter((f) => f.life > 0);
+
+        if (gameOver || !ship) return;
+
+        if (ship.state === "orbit") {
+          const p = ship.planet;
+          ship.angle += Math.abs(p.omega) * ship.dir * dt;
+          ship.x = p.x + Math.cos(ship.angle) * p.orbitR;
+          ship.y = p.y + Math.sin(ship.angle) * p.orbitR;
+          ship.rot = ship.angle + (ship.dir > 0 ? Math.PI / 2 : -Math.PI / 2);
+
+          if (p.kind === "crumble") {
+            p.crumbleTimer -= dt;
+            if (p.crumbleTimer <= 0) {
+              p.crumbled = true;
+              addBurst(p.x, p.y, "#e06d53", 20, 220);
+              shakeT = 0.25; shakeMag = 7;
+              launchShip(); // emergency auto-eject!
+              addFloat(p.x, p.y - 24, "CRUMBLED!", "#e86b52", 18);
+            }
+          }
+
+          targetCamY = Math.min(targetCamY, p.y - H * 0.68);
+        } else {
+          // Flying through space
+          ship.x += ship.vx * dt;
+          ship.y += ship.vy * dt;
+          trail.push({ x: ship.x, y: ship.y, life: 0.36 });
+
+          // Collect starbits (wider magnetic pull during Comet Fever!)
+          const magnetR = streak >= 4 ? 72 : 28;
+          for (const st of starbits) {
+            if (st.collected) continue;
+            const d = Math.hypot(st.x - ship.x, st.y - ship.y);
+            if (d < magnetR && streak >= 4 && d > 18) {
+              st.x += ((ship.x - st.x) / d) * 320 * dt;
+              st.y += ((ship.y - st.y) / d) * 320 * dt;
+            }
+            if (d < 22) {
+              st.collected = true;
+              starsCollected++;
+              score += 25;
+              sfxStar();
+              addBurst(st.x, st.y, "#f5c451", 6, 95);
+              addFloat(st.x, st.y - 10, "+25", "#f5c451", 14);
+              saveBest();
+              updateHUD();
+            }
+          }
+
+          // Check capture into any new planet's orbit
+          for (const p of planets) {
+            if (p.crumbled || p.idx === ship.launchPlanetIdx) continue;
+            const dx = ship.x - p.x;
+            const dy = ship.y - p.y;
+            const dist = Math.hypot(dx, dy);
+            const catchR = p.orbitR + 18;
+            if (dist <= catchR) {
+              // Capture! Compute clean orbit direction matching approach cross product
+              const cross = dx * ship.vy - dy * ship.vx;
+              ship.dir = cross >= 0 ? 1 : -1;
+              ship.angle = Math.atan2(dy, dx);
+              ship.planet = p;
+              ship.state = "orbit";
+
+              // Check aim perfection
+              const speed = Math.hypot(ship.vx, ship.vy) || 1;
+              const toCenterX = -dx / (dist || 1);
+              const toCenterY = -dy / (dist || 1);
+              const alignment = (ship.vx / speed) * toCenterX + (ship.vy / speed) * toCenterY;
+              const isPerfect = alignment > 0.72;
+
+              if (!p.visited) {
+                p.visited = true;
+                const skipped = Math.max(0, p.idx - ship.launchPlanetIdx - 1);
+                hops += 1 + skipped;
+
+                if (isPerfect || skipped > 0) {
+                  streak++;
+                  if (streak > bestStreak) bestStreak = streak;
+                } else {
+                  streak = 0;
+                }
+
+                if (streak >= 4 && !shieldReady) {
+                  shieldReady = true;
+                  addFloat(p.x, p.y - p.orbitR - 36, "COMET SHIELD!", "#5ec2a6", 17);
+                }
+
+                const basePts = p.kind === "turbo" ? 160 : p.kind === "crumble" ? 140 : 100;
+                const skipBonus = skipped * 300;
+                const streakBonus = streak * 35;
+                const gained = basePts + skipBonus + streakBonus;
+                score += gained;
+
+                if (flightIcons.length < 12) {
+                  flightIcons.push(skipped > 0 ? "☄️" : p.kind === "turbo" ? "🌙" : p.kind === "crumble" ? "🪨" : p.hasRing ? "🪐" : "🌍");
+                }
+
+                sfxCatch(streak, isPerfect || skipped > 0);
+                rings.push({ x: p.x, y: p.y, r: p.r, maxR: p.orbitR * 1.6, color: isPerfect ? "#f5c451" : "#faf4e4", life: 0.4, maxLife: 0.4 });
+                addBurst(ship.x, ship.y, isPerfect ? "#f5c451" : p.style.rim, isPerfect ? 16 : 10, 180);
+
+                if (skipped > 0) {
+                  addFloat(p.x, p.y - p.orbitR - 14, `MEGA SKIP +${gained}!`, "#f5c451", 21);
+                  shakeT = 0.2; shakeMag = 6;
+                } else if (isPerfect) {
+                  addFloat(p.x, p.y - p.orbitR - 14, `PERFECT ${streak}x +${gained}`, "#f5c451", 18);
+                  shakeT = 0.1; shakeMag = 3;
+                } else {
+                  addFloat(p.x, p.y - p.orbitR - 14, `+${gained}`, "#faf4e4", 16);
+                }
+
+                saveBest();
+                updateHUD();
+              } else {
+                sfxCatch(0, false);
+              }
+              break;
+            }
+          }
+
+          // Edge boundaries (Zen Rescue or Comet Shield bounces cleanly!)
+          const outX = ship.x < -14 || ship.x > W + 14;
+          const outY = ship.y < camY - 120 || ship.y > camY + H + 30;
+          if (outX || outY) {
+            if (mode === "zen" || shieldReady) {
+              if (mode !== "zen") {
+                shieldReady = false;
+                streak = 0;
+                updateHUD();
+              }
+              if (ship.x < 12) { ship.x = 12; ship.vx = Math.abs(ship.vx); }
+              if (ship.x > W - 12) { ship.x = W - 12; ship.vx = -Math.abs(ship.vx); }
+              if (ship.y > camY + H - 16) { ship.y = camY + H - 16; ship.vy = -Math.abs(ship.vy); }
+              if (ship.y < camY + 16) { ship.y = camY + 16; ship.vy = Math.abs(ship.vy); }
+              ship.rot = Math.atan2(ship.vy, ship.vx);
+              addBurst(ship.x, ship.y, "#5ec2a6", 14, 180);
+              addFloat(ship.x, ship.y - 18, mode === "zen" ? "ZEN BOUNCE" : "SHIELD SAVED!", "#5ec2a6", 17);
+              sfxStar();
+            } else {
+              triggerOver("Drifted Into Deep Space");
+            }
+          }
+
+          targetCamY = Math.min(targetCamY, ship.y - H * 0.56);
+        }
+
+        // Smooth camera & trail decay
+        camY += (targetCamY - camY) * Math.min(1, dt * 6);
+        for (const t of trail) t.life -= dt;
+        trail = trail.filter((t) => t.life > 0);
+
+        ensurePlanetsAhead();
+      }
+
+      function drawShip(x, y, rot) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(rot);
+
+        // Comet Fever golden halo
+        if (streak >= 4 || shieldReady) {
+          ctx.beginPath();
+          ctx.arc(0, 0, 15 + Math.sin(elapsed * 8) * 1.8, 0, Math.PI * 2);
+          ctx.strokeStyle = shieldReady ? "rgba(94, 194, 166, 0.75)" : "rgba(245, 196, 81, 0.7)";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+
+        if (shipType === "paper") {
+          ctx.beginPath();
+          ctx.moveTo(13, 0);
+          ctx.lineTo(-9, -8);
+          ctx.lineTo(-5, 0);
+          ctx.lineTo(-9, 8);
+          ctx.closePath();
+          ctx.fillStyle = "#faf4e4";
+          ctx.fill();
+          ctx.strokeStyle = "#e86b52";
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+        } else if (shipType === "saucer") {
+          ctx.fillStyle = "#5ec2a6";
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 11, 6, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#f5c451";
+          ctx.beginPath();
+          ctx.arc(2, 0, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (shipType === "cat") {
+          // Cute astro-cat helmet
+          ctx.fillStyle = "#faf4e4";
+          ctx.beginPath();
+          ctx.arc(0, 0, 9.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#f5c451";
+          ctx.beginPath();
+          ctx.moveTo(-4, -8); ctx.lineTo(-9, -13); ctx.lineTo(1, -9); ctx.fill();
+          ctx.beginPath();
+          ctx.moveTo(-4, 8); ctx.lineTo(-9, 13); ctx.lineTo(1, 9); ctx.fill();
+          ctx.fillStyle = "#16181f";
+          ctx.beginPath(); ctx.arc(3, -3, 1.4, 0, Math.PI * 2); ctx.arc(3, 3, 1.4, 0, Math.PI * 2); ctx.fill();
+        } else {
+          // Retro cream & coral rocket capsule
+          ctx.fillStyle = "#e86b52";
+          ctx.beginPath();
+          ctx.moveTo(-10, -4); ctx.lineTo(-15, 0); ctx.lineTo(-10, 4); ctx.closePath();
+          ctx.fill();
+
+          ctx.fillStyle = "#faf4e4";
+          ctx.beginPath();
+          ctx.moveTo(13, 0);
+          ctx.quadraticCurveTo(6, -7, -9, -6);
+          ctx.lineTo(-9, 6);
+          ctx.quadraticCurveTo(6, 7, 13, 0);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = "#131926";
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+
+          // Porthole window
+          ctx.fillStyle = "#5ec2a6";
+          ctx.beginPath();
+          ctx.arc(2, 0, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function render() {
+        const bgCol = getComputedStyle(document.body).getPropertyValue("--bg").trim() || "#0f1521";
+        ctx.save();
+        ctx.fillStyle = bgCol;
+        ctx.fillRect(0, 0, W, H);
+
+        if (shakeT > 0) {
+          ctx.translate((Math.random() - 0.5) * 2 * shakeMag, (Math.random() - 0.5) * 2 * shakeMag);
+        }
+
+        // Parallax starlight dots
+        for (const s of bgStars) {
+          const sy = ((s.y - camY * s.speed) % (H + 40) + (H + 40)) % (H + 40) - 20;
+          const alpha = 0.3 + Math.sin(elapsed * 2.2 + s.phase) * 0.25;
+          ctx.fillStyle = `rgba(250, 244, 228, ${alpha})`;
+          ctx.beginPath();
+          ctx.arc(s.x, sy, s.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // World transform
+        ctx.save();
+        ctx.translate(0, -camY);
+
+        // Draw planets & dotted orbit rings
+        for (const p of planets) {
+          if (p.crumbled || p.y < camY - 140 || p.y > camY + H + 140) continue;
+
+          // Dotted orbital capture ring
+          ctx.save();
+          ctx.setLineDash([4, 6]);
+          ctx.strokeStyle = p.visited
+            ? "rgba(250, 244, 228, 0.16)"
+            : p.kind === "crumble"
+              ? "rgba(232, 107, 82, 0.55)"
+              : p.kind === "turbo"
+                ? "rgba(245, 196, 81, 0.55)"
+                : "rgba(250, 244, 228, 0.32)";
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.orbitR, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+
+          // Crumble countdown ring when player is on it
+          if (p.kind === "crumble" && ship && ship.planet === p) {
+            const frac = Math.max(0, p.crumbleTimer / p.crumbleMax);
+            ctx.save();
+            ctx.strokeStyle = "#e86b52";
+            ctx.lineWidth = 3.5;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.orbitR + 6, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * frac);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // Planet wobble if crumbling
+          const wobX = (p.kind === "crumble" && ship && ship.planet === p) ? (Math.random() - 0.5) * 4 : 0;
+          const wobY = (p.kind === "crumble" && ship && ship.planet === p) ? (Math.random() - 0.5) * 4 : 0;
+
+          ctx.save();
+          ctx.translate(p.x + wobX, p.y + wobY);
+
+          // Back half of Saturn ring
+          if (p.hasRing) {
+            ctx.save();
+            ctx.rotate(p.ringTilt);
+            ctx.strokeStyle = p.style.ring;
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, p.r * 1.62, p.r * 0.42, 0, Math.PI, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // Planet body
+          ctx.beginPath();
+          ctx.arc(0, 0, p.r, 0, Math.PI * 2);
+          ctx.fillStyle = p.kind === "crumble" ? "#7e6b63" : p.style.fill;
+          ctx.fill();
+
+          // Highlight crescent
+          ctx.save();
+          ctx.beginPath(); ctx.arc(0, 0, p.r, 0, Math.PI * 2); ctx.clip();
+          ctx.fillStyle = p.kind === "crumble" ? "#a69086" : p.style.rim;
+          ctx.globalAlpha = 0.45;
+          ctx.beginPath();
+          ctx.arc(-p.r * 0.3, -p.r * 0.3, p.r * 0.72, 0, Math.PI * 2);
+          ctx.fill();
+          // Craters
+          ctx.globalAlpha = 0.55;
+          ctx.fillStyle = p.kind === "crumble" ? "#4e403a" : p.style.crater;
+          for (const cr of p.craters) {
+            ctx.beginPath();
+            ctx.arc(cr.ox, cr.oy, cr.cr, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+
+          // Outline
+          ctx.strokeStyle = "#faf4e4";
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.arc(0, 0, p.r, 0, Math.PI * 2);
+          ctx.stroke();
+
+          // Turbo lightning dot or Crumble crack lines
+          if (p.kind === "turbo") {
+            ctx.fillStyle = "#f5c451";
+            ctx.font = "800 13px sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText("2x", 0, 5);
+          } else if (p.kind === "crumble") {
+            ctx.strokeStyle = "#e86b52";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(-8, -6); ctx.lineTo(0, 2); ctx.lineTo(9, -3);
+            ctx.moveTo(0, 2); ctx.lineTo(-3, 10);
+            ctx.stroke();
+          }
+
+          // Front half of Saturn ring
+          if (p.hasRing) {
+            ctx.save();
+            ctx.rotate(p.ringTilt);
+            ctx.strokeStyle = p.style.ring;
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, p.r * 1.62, p.r * 0.42, 0, 0, Math.PI);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          ctx.restore();
+        }
+
+        // Collectible 4-point starbits
+        for (const st of starbits) {
+          if (st.collected || st.y < camY - 60 || st.y > camY + H + 60) continue;
+          const s = 6 + Math.sin(elapsed * 5 + st.phase) * 1.3;
+          ctx.save();
+          ctx.translate(st.x, st.y);
+          ctx.fillStyle = "#f5c451";
+          ctx.beginPath();
+          ctx.moveTo(0, -s); ctx.lineTo(s * 0.32, -s * 0.32);
+          ctx.lineTo(s, 0); ctx.lineTo(s * 0.32, s * 0.32);
+          ctx.lineTo(0, s); ctx.lineTo(-s * 0.32, s * 0.32);
+          ctx.lineTo(-s, 0); ctx.lineTo(-s * 0.32, -s * 0.32);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Ship trail ribbon
+        for (const t of trail) {
+          const a = Math.max(0, t.life / 0.36);
+          ctx.fillStyle = streak >= 4 ? `rgba(245, 196, 81, ${a * 0.85})` : `rgba(250, 244, 228, ${a * 0.5})`;
+          ctx.beginPath();
+          ctx.arc(t.x, t.y, 2.5 + a * 3.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Honest short dotted launch sightline while orbiting
+        if (ship && ship.state === "orbit" && !gameOver) {
+          const tx = -Math.sin(ship.angle) * ship.dir;
+          const ty = Math.cos(ship.angle) * ship.dir;
+          ctx.save();
+          ctx.setLineDash([5, 6]);
+          ctx.strokeStyle = "rgba(245, 196, 81, 0.72)";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(ship.x + tx * 16, ship.y + ty * 16);
+          ctx.lineTo(ship.x + tx * 108, ship.y + ty * 108);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Shockwave rings
+        for (const rg of rings) {
+          const p = 1 - rg.life / rg.maxLife;
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, 1 - p);
+          ctx.strokeStyle = rg.color;
+          ctx.lineWidth = 3 * (1 - p);
+          ctx.beginPath();
+          ctx.arc(rg.x, rg.y, rg.r + (rg.maxR - rg.r) * p, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Particles
+        for (const pt of particles) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+          ctx.fillStyle = pt.color;
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Draw player craft
+        if (ship) drawShip(ship.x, ship.y, ship.rot);
+
+        // Floating popups
+        for (const fl of floats) {
+          const p = 1 - fl.life / fl.maxLife;
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, 1 - p * p);
+          ctx.font = `800 ${fl.size}px -apple-system, BlinkMacSystemFont, sans-serif`;
+          ctx.textAlign = "center";
+          ctx.fillStyle = fl.color;
+          ctx.fillText(fl.text, fl.x, fl.y - p * 34);
+          ctx.restore();
+        }
+
+        ctx.restore();
+        ctx.restore();
+      }
+
+      let last = performance.now();
+      function loop(now) {
+        const dt = Math.min(0.033, Math.max(0.001, (now - last) / 1000));
+        last = now;
+        step(dt);
+        render();
+        requestAnimationFrame(loop);
+      }
+
+      // Input handlers (instant one-tap on canvas or Spacebar)
+      canvas.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        audio();
+        launchShip();
+      });
+
+      window.addEventListener("keydown", (e) => {
+        if (e.code === "Space" || e.key === "Enter" || e.key === "ArrowUp") {
+          e.preventDefault();
+          audio();
+          launchShip();
+        } else if (e.key === "r" || e.key === "R") {
+          startGame(mode);
+        } else if (e.key === "m" || e.key === "M") {
+          soundOn = !soundOn;
+          document.getElementById("soundBtn").textContent = soundOn ? "Sound: On" : "Sound: Off";
+        }
+      });
+
+      document.getElementById("endlessBtn").addEventListener("click", () => startGame("endless"));
+      document.getElementById("dailyBtn").addEventListener("click", () => startGame("daily"));
+      document.getElementById("zenBtn").addEventListener("click", () => startGame("zen"));
+      document.getElementById("restartBtn").addEventListener("click", () => startGame(mode));
+      document.getElementById("againBtn").addEventListener("click", () => startGame(mode));
+      document.getElementById("soundBtn").addEventListener("click", () => {
+        soundOn = !soundOn;
+        document.getElementById("soundBtn").textContent = soundOn ? "Sound: On" : "Sound: Off";
+      });
+
+      document.querySelectorAll("#shipGrid .chip").forEach((c) => {
+        c.addEventListener("click", () => {
+          const s = c.getAttribute("data-ship");
+          if (s !== "capsule" && !isPilot) {
+            showToast("Unlock all 4 ships in the $1+ Pilot Pack!");
+            window.open(STRIPE_URL, "_blank", "noopener");
+            return;
+          }
+          selectShip(s);
+        });
+      });
+
+      document.querySelectorAll("#themeGrid .chip").forEach((c) => {
+        c.addEventListener("click", () => {
+          const t = c.getAttribute("data-t");
+          if (t !== "midnight" && !isPilot) {
+            showToast("Unlock all vintage palettes in the $1+ Pilot Pack!");
+            window.open(STRIPE_URL, "_blank", "noopener");
+            return;
+          }
+          applyTheme(t);
+        });
+      });
+
+      document.getElementById("shareBtn").addEventListener("click", async () => {
+        const header = mode === "daily" ? `Orbit Hop Daily #${todayKey()}` : "Orbit Hop";
+        const card = [
+          header,
+          `Score: ${score.toLocaleString()} | Planets: ${hops} | Best Streak: ${bestStreak}x`,
+          flightIcons.join(""),
+          "Play free: https://orbit-hop.vercel.app",
+        ].join("\n");
+        try {
+          await navigator.clipboard.writeText(card);
+          showToast("Flight log copied!");
+        } catch {
+          showToast("Copy failed — take a screenshot!");
+        }
+      });
+
+      initPilot();
+      startGame("endless");
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>

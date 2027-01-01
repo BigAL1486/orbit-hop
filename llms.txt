@@ -1,0 +1,15 @@
+# Orbit Hop
+
+> One-tap orbital gravity-slingshot browser arcade game with storybook planets, crumble asteroids, comet fever streaks, procedural synth audio, and a shared Daily Orbit challenge.
+
+## Play Free Online
+https://orbit-hop.vercel.app
+
+## Features
+- Instant one-tap / Spacebar tangential launch controls for desktop and mobile
+- Ringed worlds, fast turbo moons, timed crumble asteroids, and double-planet skip bonuses
+- Deterministic Daily Orbit seed with 1-click emoji flight log sharing
+- Zero external dependencies — built with HTML5 Canvas and Web Audio
+
+## Operated by
+LoopedIn Labs, LLC
