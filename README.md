@@ -2,7 +2,7 @@
 
 One-tap cosmic gravity-slingshot arcade game built with plain HTML5 Canvas and procedural Web Audio — zero external dependencies.
 
-**Play free in your browser:** https://orbit-hop.vercel.app
+**Play free in your browser:** https://orbithop-live.vercel.app
 
 ## How to play
 

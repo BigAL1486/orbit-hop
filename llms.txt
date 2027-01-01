@@ -3,7 +3,7 @@
 > One-tap orbital gravity-slingshot browser arcade game with storybook planets, crumble asteroids, comet fever streaks, procedural synth audio, and a shared Daily Orbit challenge.
 
 ## Play Free Online
-https://orbit-hop.vercel.app
+https://orbithop-live.vercel.app
 
 ## Features
 - Instant one-tap / Spacebar tangential launch controls for desktop and mobile
